@@ -25,10 +25,15 @@ def analyze_charts(images: list[bytes], asset_name: str = "Unknown Asset") -> di
         Parsed JSON response with trading signal
     """
     # Build the content array with all images
+    if len(images) == 1:
+        user_text = f"Asset: {asset_name}\n\nAnalyze this chart screenshot containing multiple timeframes and provide your trading signal."
+    else:
+        user_text = f"Asset: {asset_name}\n\nAnalyze the following {len(images)} chart images (multiple timeframes) and provide your trading signal."
+
     content = [
         {
             "type": "text",
-            "text": f"Asset: {asset_name}\n\nAnalyze the following {len(images)} chart images (multiple timeframes) and provide your trading signal."
+            "text": user_text
         }
     ]
 
