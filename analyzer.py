@@ -1,0 +1,145 @@
+import base64
+import json
+from openai import OpenAI
+from config import OPENAI_API_KEY, OPENAI_MODEL
+from prompts import TRADING_SYSTEM_PROMPT
+
+
+client = OpenAI(api_key=OPENAI_API_KEY)
+
+
+def encode_image_to_base64(image_bytes: bytes) -> str:
+    """Convert image bytes to base64 string."""
+    return base64.b64encode(image_bytes).decode("utf-8")
+
+
+def analyze_charts(images: list[bytes], asset_name: str = "Unknown Asset") -> dict:
+    """
+    Analyze multiple chart images using OpenAI Vision API.
+
+    Args:
+        images: List of image bytes (chart screenshots)
+        asset_name: Name of the trading asset (e.g., BTCUSDT, XAUUSD)
+
+    Returns:
+        Parsed JSON response with trading signal
+    """
+    # Build the content array with all images
+    content = [
+        {
+            "type": "text",
+            "text": f"Asset: {asset_name}\n\nAnalyze the following {len(images)} chart images (multiple timeframes) and provide your trading signal."
+        }
+    ]
+
+    # Add each image to the content
+    for i, image_bytes in enumerate(images):
+        base64_image = encode_image_to_base64(image_bytes)
+        content.append({
+            "type": "image_url",
+            "image_url": {
+                "url": f"data:image/jpeg;base64,{base64_image}",
+                "detail": "high"
+            }
+        })
+
+    # Call OpenAI API
+    response = client.chat.completions.create(
+        model=OPENAI_MODEL,
+        messages=[
+            {
+                "role": "system",
+                "content": TRADING_SYSTEM_PROMPT
+            },
+            {
+                "role": "user",
+                "content": content
+            }
+        ],
+        max_tokens=1000,
+        temperature=0.1  # Low temperature for consistent analysis
+    )
+
+    # Extract the response text
+    response_text = response.choices[0].message.content.strip()
+
+    # Parse JSON from response
+    try:
+        # Try to extract JSON if wrapped in markdown code blocks
+        if "```json" in response_text:
+            json_str = response_text.split("```json")[1].split("```")[0].strip()
+        elif "```" in response_text:
+            json_str = response_text.split("```")[1].split("```")[0].strip()
+        else:
+            json_str = response_text
+
+        result = json.loads(json_str)
+    except json.JSONDecodeError:
+        # If parsing fails, return a structured error response
+        result = {
+            "direction": "NO_TRADE",
+            "entry_price": None,
+            "stop_loss": None,
+            "tp1": None,
+            "tp2": None,
+            "tp_final": None,
+            "reasoning": f"Failed to parse AI response. Raw: {response_text[:200]}..."
+        }
+
+    return result
+
+
+def format_signal_message(analysis: dict) -> str:
+    """
+    Format the analysis result into a readable Telegram message.
+
+    Args:
+        analysis: Parsed JSON response from analyze_charts
+
+    Returns:
+        Formatted string for Telegram
+    """
+    direction = analysis.get("direction", "NO_TRADE")
+
+    # Direction emoji
+    if direction == "BUY":
+        signal_emoji = "🟢 LONG"
+    elif direction == "SELL":
+        signal_emoji = "🔴 SHORT"
+    else:
+        signal_emoji = "⚪ NO TRADE"
+
+    # Build message
+    lines = [
+        "📊 *ANALYSIS COMPLETE*",
+        "",
+        f"*Signal:* {signal_emoji}",
+    ]
+
+    if direction in ("BUY", "SELL"):
+        entry = analysis.get("entry_price")
+        sl = analysis.get("stop_loss")
+        tp1 = analysis.get("tp1")
+        tp2 = analysis.get("tp2")
+        tp_final = analysis.get("tp_final")
+
+        lines.extend([
+            "",
+            f"*Entry:* `{entry}`" if entry else "*Entry:* N/A",
+            f"*Stop Loss:* `{sl}`" if sl else "*Stop Loss:* N/A",
+            "",
+            "*Take Profits:*",
+            f"  TP1: `{tp1}`" if tp1 else "  TP1: N/A",
+            f"  TP2: `{tp2}`" if tp2 else "  TP2: N/A",
+            f"  TP Final: `{tp_final}`" if tp_final else "  TP Final: N/A",
+        ])
+
+    # Add reasoning
+    reasoning = analysis.get("reasoning", "No reasoning provided.")
+    lines.extend([
+        "",
+        "*Analysis:*",
+        reasoning
+    ])
+
+    return "\n".join(lines)
