@@ -43,7 +43,7 @@ Send me chart images (1-10 images in a single message) and I'll analyze them usi
 *How to use:*
 1. Take screenshots of your charts (multiple timeframes recommended)
 2. Send all images in ONE message
-3. Optionally include the asset name in caption (e.g., "BTCUSDT")
+3. Add a caption with your question or context (e.g., "BTCUSDT - is this a good entry?" or "What do you see on gold?")
 4. Wait for analysis
 
 *Commands:*
@@ -98,7 +98,7 @@ async def process_media_group(
 
     group_data = media_groups.pop(media_group_id)
     images = group_data["images"]
-    asset_name = group_data.get("caption", "Unknown Asset")
+    user_message = group_data.get("caption", "")
 
     if not images:
         return
@@ -111,7 +111,7 @@ async def process_media_group(
 
     try:
         # Analyze charts
-        analysis = analyze_charts(images, asset_name)
+        analysis = analyze_charts(images, user_message)
 
         # Format and send response
         response = format_signal_message(analysis)
@@ -150,7 +150,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         if media_group_id not in media_groups:
             media_groups[media_group_id] = {
                 "images": [],
-                "caption": message.caption or "Unknown Asset"
+                "caption": message.caption or ""
             }
             # Schedule processing after delay
             asyncio.create_task(
@@ -167,8 +167,8 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         processing_msg = await message.reply_text("📈 Analyzing chart... Please wait.")
 
         try:
-            asset_name = message.caption or "Unknown Asset"
-            analysis = analyze_charts([bytes(image_bytes)], asset_name)
+            user_message = message.caption or ""
+            analysis = analyze_charts([bytes(image_bytes)], user_message)
             response = format_signal_message(analysis)
             await message.reply_text(response, parse_mode="Markdown")
         except Exception as e:
@@ -193,8 +193,8 @@ async def handle_document(update: Update, context: ContextTypes.DEFAULT_TYPE) ->
         processing_msg = await update.message.reply_text("📈 Analyzing chart... Please wait.")
 
         try:
-            asset_name = update.message.caption or "Unknown Asset"
-            analysis = analyze_charts([bytes(image_bytes)], asset_name)
+            user_message = update.message.caption or ""
+            analysis = analyze_charts([bytes(image_bytes)], user_message)
             response = format_signal_message(analysis)
             await update.message.reply_text(response, parse_mode="Markdown")
         except Exception as e:

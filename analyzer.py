@@ -13,22 +13,24 @@ def encode_image_to_base64(image_bytes: bytes) -> str:
     return base64.b64encode(image_bytes).decode("utf-8")
 
 
-def analyze_charts(images: list[bytes], asset_name: str = "Unknown Asset") -> dict:
+def analyze_charts(images: list[bytes], user_message: str = "") -> dict:
     """
     Analyze multiple chart images using OpenAI Vision API.
 
     Args:
         images: List of image bytes (chart screenshots)
-        asset_name: Name of the trading asset (e.g., BTCUSDT, XAUUSD)
+        user_message: Optional user message/question about the charts
 
     Returns:
         Parsed JSON response with trading signal
     """
     # Build the content array with all images
-    if len(images) == 1:
-        user_text = f"Asset: {asset_name}\n\nAnalyze this chart screenshot containing multiple timeframes and provide your trading signal."
+    if user_message:
+        user_text = f"{user_message}\n\nAnalyze the chart(s) and provide your trading signal."
+    elif len(images) == 1:
+        user_text = "Analyze this chart screenshot containing multiple timeframes and provide your trading signal."
     else:
-        user_text = f"Asset: {asset_name}\n\nAnalyze the following {len(images)} chart images (multiple timeframes) and provide your trading signal."
+        user_text = f"Analyze the following {len(images)} chart images (multiple timeframes) and provide your trading signal."
 
     content = [
         {
