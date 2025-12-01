@@ -116,11 +116,21 @@ def format_signal_message(analysis: dict) -> str:
     else:
         signal_emoji = "⚪ NO TRADE"
 
+    # HTF bias emoji
+    htf_bias = analysis.get("htf_bias", "")
+    if htf_bias == "Bullish":
+        bias_emoji = "🟢 Bullish"
+    elif htf_bias == "Bearish":
+        bias_emoji = "🔴 Bearish"
+    else:
+        bias_emoji = "⚪ Neutral/Unclear"
+
     # Build message
     lines = [
         "📊 *ANALYSIS COMPLETE*",
         "",
         f"*Signal:* {signal_emoji}",
+        f"*HTF Bias:* {bias_emoji}",
     ]
 
     if direction in ("BUY", "SELL"):
@@ -132,20 +142,58 @@ def format_signal_message(analysis: dict) -> str:
 
         lines.extend([
             "",
-            f"*Entry:* `{entry}`" if entry else "*Entry:* N/A",
-            f"*Stop Loss:* `{sl}`" if sl else "*Stop Loss:* N/A",
-            "",
-            "*Take Profits:*",
+            "*Trade Setup:*",
+            f"  Entry: `{entry}`" if entry else "  Entry: N/A",
+            f"  Stop Loss: `{sl}`" if sl else "  Stop Loss: N/A",
             f"  TP1: `{tp1}`" if tp1 else "  TP1: N/A",
             f"  TP2: `{tp2}`" if tp2 else "  TP2: N/A",
             f"  TP Final: `{tp_final}`" if tp_final else "  TP Final: N/A",
         ])
 
-    # Add reasoning
+    # HTF Analysis
+    htf_analysis = analysis.get("htf_analysis", "")
+    if htf_analysis:
+        lines.extend([
+            "",
+            "*📈 HTF (Daily/H4):*",
+            htf_analysis
+        ])
+
+    # MTF Analysis
+    mtf_analysis = analysis.get("mtf_analysis", "")
+    if mtf_analysis:
+        lines.extend([
+            "",
+            "*📊 MTF (H1/M30):*",
+            mtf_analysis
+        ])
+
+    # LTF Analysis
+    ltf_analysis = analysis.get("ltf_analysis", "")
+    if ltf_analysis:
+        lines.extend([
+            "",
+            "*🔍 LTF (M15/M5):*",
+            ltf_analysis
+        ])
+
+    # Key Levels
+    key_levels = analysis.get("key_levels", {})
+    if key_levels and any(key_levels.get(k) for k in ["resistance", "support", "liquidity_targets"]):
+        lines.append("")
+        lines.append("*🎯 Key Levels:*")
+        if key_levels.get("resistance"):
+            lines.append(f"  Resistance: {', '.join(str(x) for x in key_levels['resistance'])}")
+        if key_levels.get("support"):
+            lines.append(f"  Support: {', '.join(str(x) for x in key_levels['support'])}")
+        if key_levels.get("liquidity_targets"):
+            lines.append(f"  Liquidity: {', '.join(str(x) for x in key_levels['liquidity_targets'])}")
+
+    # Final reasoning
     reasoning = analysis.get("reasoning", "No reasoning provided.")
     lines.extend([
         "",
-        "*Analysis:*",
+        "*💡 Summary:*",
         reasoning
     ])
 

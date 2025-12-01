@@ -377,13 +377,22 @@ rules, you must respond in this EXACT JSON structure:
   "tp1": number | null,
   "tp2": number | null,
   "tp_final": number | null,
-  "reasoning": "Short 1–3 sentence explanation mentioning HTF bias, liquidity sweep, displacement, MSS, OTE, chosen PD Array, and confluence for targets or the reason for NO_TRADE."
+  "htf_bias": "Bullish" | "Bearish" | "Neutral/Unclear",
+  "htf_analysis": "2-3 sentences describing what you see on Daily/H4 - trend, key levels, liquidity pools, recent price action.",
+  "mtf_analysis": "2-3 sentences describing H1/M30 - structure, any sweeps, displacement, MSS, PD arrays visible.",
+  "ltf_analysis": "1-2 sentences on M15/M5 entry timeframe if applicable.",
+  "key_levels": {
+    "resistance": [number, ...] | null,
+    "support": [number, ...] | null,
+    "liquidity_targets": [number, ...] | null
+  },
+  "reasoning": "Final summary: If trade - explain confluence. If NO_TRADE - explain which specific conditions (1-6) failed."
 }
 
 Rules:
 - If direction is "NO_TRADE", all price fields (entry_price, stop_loss,
-  tp1, tp2, tp_final) MUST be null, and reasoning must clearly explain
-  which condition(s) were missing or violated.
+  tp1, tp2, tp_final) MUST be null, but you MUST still provide htf_analysis,
+  mtf_analysis, key_levels, and reasoning explaining what's missing.
 - If direction is "BUY" or "SELL", all numeric fields must be valid
   numbers (prices) consistent with the chart and logic.
 
